@@ -28,7 +28,7 @@ const App =()=> {
 
     return (
         <div style={{ maxWidth: 600, margin: '2rem auto', fontFamily: 'sans-serif' }}>
-            <h2>Posts — useMutation</h2>
+            <h2>LIST OF POSTS </h2> //Posts — useMutation
 
             {/* Formulaire POST */}
             <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
