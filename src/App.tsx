@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import logo from './logo.svg';
 import './App.css';
-import {usePost} from "./hooks/usePost";
+import {useCreatePost, usePost} from "./hooks/usePost";
 import {PostItem} from './PostItem';
 
  export interface Post{
@@ -11,73 +11,56 @@ import {PostItem} from './PostItem';
   userId:number,
 }
 const App =()=> {
-   const [limit, setLimit] = useState(5)
-  const {data, isLoading, isError,error, isFetching } = usePost(limit)
-  // const [posts, setPosts] = React.useState<Post[]>([]);
-  // const [loading, setLoading] = React.useState(true);
-  // // @ts-ignore
-  // const [error, setError] = React.useState<string | null>(false);
+    const [title, setTitle] = useState('')
 
-  // useEffect(()=>{
-  //   const controller = new AbortController();
-  //
-  //   const fetchPosts = async () =>{
-  //
-  //     try{
-  //       const res = await fetch("https://jsonplaceholder.typicode.com/posts?_limit=5",
-  //           {signal: controller.signal}
-  //       )
-  //       if(!res.ok)throw new Error(`HTTP ${res.status}`)
-  //
-  //       const data: Post[] = await res.json()
-  //       setPosts(data)
-  //     }catch(err){
-  //       if((err as Error).name !== 'AbortError')
-  //         setError((err as Error).message)
-  //
-  //     }finally{
-  //       setLoading(false);
-  //     }
-  //   }
-  //   fetchPosts();
-  //   return () => controller.abort();
-  //
-  // }, [])
-  //
-  // if(loading) return <p>Chargement...</p>
-  // if (error)   return <p>Erreur : {error}</p>
-  return (
-      <div style={{ maxWidth: 600, margin: '2rem auto', fontFamily: 'sans-serif' }}>
-        <h2>Posts - TanStack Query</h2>
-        {/*  Selecteur limit*/}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          {[3,5,10].map(n=>(
-              <button key = {n}
-                      onClick={()=>setLimit(n)}
-                      style = {{
-                        padding: '6px 14px', borderRadius: 8, border: 'none',
-                        cursor: 'pointer',
-                        background: limit === n ? '#2563eb' : '#f3f4f6',
-                        color:      limit === n ? '#fff'    : '#374151',
-                      }}>
-                {n} posts
-              </button>
-          ))}
+    const { data, isLoading, isError, error } = usePost()
+    const createMutation = useCreatePost()
+
+    const handleCreate = () => {
+        if (!title.trim()) return
+
+        // ✅ .mutate() déclenche l'appel API
+        createMutation.mutate(
+            { title, body: 'Nouveau post', userId: 1 },
+            { onSuccess: () => setTitle('') }  // reset champ après succès
+        )
+    }
+
+    return (
+        <div style={{ maxWidth: 600, margin: '2rem auto', fontFamily: 'sans-serif' }}>
+            <h2>Posts — useMutation</h2>
+
+            {/* Formulaire POST */}
+            <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+                <input
+                    value={title}
+                    onChange={e => setTitle(e.target.value)}
+                    placeholder="Titre du nouveau post..."
+                    style={{ flex: 1, padding: '8px 12px', borderRadius: 8,
+                        border: '1px solid #d1d5db', fontSize: 14 }}
+                />
+                <button
+                    onClick={handleCreate}
+                    disabled={createMutation.isPending}
+                    style={{ padding: '8px 16px', borderRadius: 8, border: 'none',
+                        background: '#16a34a', color: '#fff', cursor: 'pointer' }}
+                >
+                    {createMutation.isPending ? 'Création...' : '+ Créer'}
+                </button>
+            </div>
+
+            {/* États */}
+            {isLoading && <p>⏳ Chargement...</p>}
+            {isError   && <p style={{ color: 'red' }}>Erreur : {(error as Error).message}</p>}
+
+            {/* Liste */}
+            <ul style={{ padding: 0 }}>
+                {data?.map(post => (
+                    <PostItem key={post.id} post={post} />
+                ))}
+            </ul>
         </div>
-
-        {/* Etats */}
-
-        {isFetching && <p>Chargement....</p>}
-        {isFetching && !isLoading && <p style = {{color: '#6b7280'}}>🔄 Mise à jour...</p>}
-        {isError    && <p style={{ color: 'red' }}>Erreur : {(error as Error).message}</p>}
-
-        <ul style={ {padding: 0}}>
-          {data?.map(post =>
-              <PostItem  key = {post.id} post={post} />
-          )}
-        </ul>
-      </div>
-  );
+    )
 }
 
 export default App;
